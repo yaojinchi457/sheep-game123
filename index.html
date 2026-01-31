@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>羊了个羊</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#10b981',
+            danger: '#ef4444',
+            warning: '#f59e0b'
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.8);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes slideOut {
+      from {
+        opacity: 1;
+        transform: scale(1);
+      }
+      to {
+        opacity: 0;
+        transform: scale(0.5);
+      }
+    }
+
+    @keyframes eliminate {
+      0% {
+        opacity: 1;
+        transform: scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(0.3);
+      }
+    }
+
+    @keyframes highlight {
+      0%, 100% {
+        filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+        transform: scale(1);
+      }
+      50% {
+        filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.8)) brightness(1.3);
+        transform: scale(1.15);
+      }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    @keyframes countdown {
+      0% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.5); }
+      100% { transform: scale(1); opacity: 0; }
+    }
+
+    .card {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+      -webkit-user-select: none;
+         -moz-user-select: none;
+              user-select: none;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+    }
+
+    .card:hover {
+      transform: translateY(-8px) scale(1.05);
+      filter: drop-shadow(0 12px 24px rgba(0,0,0,0.2)) brightness(1.1);
+    }
+
+    .card:active {
+      transform: translateY(-4px) scale(1.02);
+    }
+
+    .card.disabled {
+      opacity: 1 !important;
+      cursor: not-allowed;
+      filter: grayscale(0.7) brightness(0.7) drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+    }
+
+    .card.disabled:hover {
+      opacity: 1 !important;
+      transform: none;
+      filter: grayscale(0.7) brightness(0.7) drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+    }
+
+    .slot-card {
+      animation: slideIn 0.3s ease-out;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+      transition: all 0.3s ease;
+    }
+
+    .eliminating {
+      animation: eliminate 0.4s ease-out forwards;
+    }
+
+    .highlight-match {
+      animation: highlight 0.15s ease-in-out;
+    }
+
+    /* 光效动画层 - 2x2网格，4帧，只播放一次，延迟0.5秒 */
+    .light-effect {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 84px;  /* 120px * 70% = 84px，与卡牌底板尺寸一致 */
+      height: 84px;
+      background-image: url('/assets/light_effect-JOF1xNTq.png');
+      background-size: 200% 200%; /* 2x2网格 */
+      background-position: 0% 0%;
+      background-repeat: no-repeat;
+      pointer-events: none;
+      z-index: 10;
+      opacity: 0; /* 初始隐藏 */
+      animation: lightEffectPlay 0.25s 0.5s forwards; /* 延迟0.5秒，然后播放0.25秒 */
+    }
+
+    /* 2x2网格序列帧播放 - 0.25秒播放4帧，然后消失 */
+    @keyframes lightEffectPlay {
+      0% { background-position: 0% 0%; opacity: 1; }      /* 左上，第1帧 */
+      25% { background-position: 0% 0%; opacity: 1; }     /* 保持第1帧 */
+      25.01% { background-position: 100% 0%; opacity: 1; } /* 右上，第2帧 */
+      50% { background-position: 100% 0%; opacity: 1; }   /* 保持第2帧 */
+      50.01% { background-position: 0% 100%; opacity: 1; } /* 左下，第3帧 */
+      75% { background-position: 0% 100%; opacity: 1; }   /* 保持第3帧 */
+      75.01% { background-position: 100% 100%; opacity: 1; } /* 右下，第4帧 */
+      100% { background-position: 100% 100%; opacity: 0; } /* 第4帧播放完后消失 */
+    }
+
+    .shake {
+      animation: shake 0.5s ease-in-out;
+    }
+
+    .float {
+      animation: float 3s ease-in-out infinite;
+    }
+
+    .pulse {
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    .countdown {
+      animation: countdown 1s ease-out forwards;
+    }
+
+    body {
+      background: linear-gradient(180deg,
+        #d4a5ff 0%,
+        #ffc4e1 15%,
+        #ffd4e5 30%,
+        #f5dcf0 45%,
+        #e5ccff 60%,
+        #d4a5ff 75%,
+        #c4d7ff 90%,
+        #b4c8ff 100%);
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .glass {
+      background: transparent;
+    }
+
+    /* 竖版屏幕布局 */
+    #app {
+      width: 100vw;
+      height: 100vh;
+      max-width: 1080px;
+      max-height: 1920px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    /* 过渡界面 */
+    #transitionScreen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(180deg,
+        #d4a5ff 0%,
+        #ffc4e1 15%,
+        #ffd4e5 30%,
+        #f5dcf0 45%,
+        #e5ccff 60%,
+        #d4a5ff 75%,
+        #c4d7ff 90%,
+        #b4c8ff 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+
+    /* 确保 hidden 类优先级最高 */
+    #transitionScreen.hidden {
+      display: none !important;
+    }
+
+    .countdown-number {
+      font-size: 15rem;
+      font-weight: bold;
+      color: white;
+      text-shadow: 0 10px 30px rgba(0,0,0,0.5), 0 0 50px rgba(255,255,255,0.3);
+    }
+  </style>
+</head>
+<body style="margin: 0; padding: 0; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; background: linear-gradient(180deg,
+  #d4a5ff 0%,
+  #ffc4e1 15%,
+  #ffd4e5 30%,
+  #f5dcf0 45%,
+  #e5ccff 60%,
+  #d4a5ff 75%,
+  #c4d7ff 90%,
+  #b4c8ff 100%);">
+
+  <!-- 主游戏容器 -->
+  <div id="app">
+
+    <!-- 开始界面 -->
+    <div id="startScreen" class="glass h-full flex flex-col items-center justify-center p-8">
+
+      <!-- 测试序列帧动画区域 -->
+      <div style="position: fixed; top: 20px; left: 20px; z-index: 9999;">
+        <div style="width: 200px; height: 200px; background: rgba(255,255,255,0.8); border: 3px solid red; border-radius: 10px; position: relative;">
+          <div class="light-effect"></div>
+          <p style="position: absolute; bottom: -30px; left: 0; color: red; font-weight: bold;">测试动画区域</p>
+        </div>
+      </div>
+
+      <div class="float mb-8 text-center">
+        <div class="text-9xl mb-6">🐑</div>
+        <h1 class="text-6xl font-bold text-gray-800 mb-3">羊了个羊</h1>
+        <p class="text-gray-600 text-2xl">经典消除小游戏</p>
+      </div>
+
+      <div class="space-y-6 w-full max-w-2xl mb-12">
+        <div class="bg-blue-50 rounded-3xl p-8">
+          <h3 class="font-bold text-2xl mb-4 text-blue-900">🎮 游戏规则</h3>
+          <ul class="space-y-3 text-gray-700 text-xl">
+            <li>• 点击卡片移到底部槽位</li>
+            <li>• 3张相同卡片自动消除</li>
+            <li>• 只能点击最上层的卡片</li>
+            <li>• 槽位满7张即失败</li>
+            <li>• 消除所有卡片即胜利</li>
+          </ul>
+        </div>
+
+        <div class="bg-gradient-to-r from-green-50 to-emerald-50 rounded-3xl p-6">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-green-700 font-semibold text-2xl">关卡 1</span>
+            <span class="text-green-600 text-lg">⭐ 简单</span>
+          </div>
+          <div class="text-gray-600 text-lg">18张卡片，6种类型，2层引导</div>
+        </div>
+
+        <div class="bg-gradient-to-r from-red-50 to-orange-50 rounded-3xl p-6">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-red-700 font-semibold text-2xl">关卡 2</span>
+            <span class="text-red-600 text-lg">⭐⭐⭐ 超级困难</span>
+          </div>
+          <div class="text-gray-600 text-lg">135张卡片，15种类型各9张，6-8层随机</div>
+        </div>
+      </div>
+
+      <button onclick="startLevel(1)" class="pulse bg-gradient-to-r from-green-500 to-emerald-500 text-white px-16 py-6 rounded-full text-3xl font-bold hover:from-green-600 hover:to-emerald-600 shadow-lg hover:shadow-xl transition-all mb-6 w-full max-w-2xl">
+        开始第一关
+      </button>
+
+      <button onclick="startLevel(2)" class="bg-gradient-to-r from-red-500 to-orange-500 text-white px-16 py-6 rounded-full text-3xl font-bold hover:from-red-600 hover:to-orange-600 shadow-lg hover:shadow-xl transition-all w-full max-w-2xl">
+        挑战第二关
+      </button>
+    </div>
+
+    <!-- 游戏界面 -->
+    <div id="gameScreen" class="hidden h-full flex flex-col" style="background: linear-gradient(180deg, #d4a5ff 0%, #ffc4e1 15%, #ffd4e5 30%, #f5dcf0 45%, #e5ccff 60%, #d4a5ff 75%, #c4d7ff 90%, #b4c8ff 100%);">
+      <!-- 顶部信息栏 - 简化设计 -->
+      <div class="p-4 flex items-center justify-between flex-shrink-0">
+        <button onclick="backToStart()" class="w-12 h-12 bg-blue-500 rounded-lg flex items-center justify-center text-white text-2xl hover:bg-blue-600 transition-all">
+          ⚙️
+        </button>
+        <div class="text-center flex-1">
+          <div class="text-white text-sm" style="text-shadow: 1px 1px 2px rgba(0,0,0,0.3);">关卡 <span id="levelDisplay">1</span></div>
+        </div>
+        <div class="w-12"></div>
+      </div>
+
+      <!-- 卡片区域 -->
+      <div class="flex-1 flex items-center justify-center px-4">
+        <div id="cardArea" class="relative" style="width: 1000px; height: 1000px;">
+          <!-- 卡片将通过JS动态生成 -->
+        </div>
+      </div>
+
+      <!-- 移出卡牌区域 - 在槽位上方，底部左右区域下方 -->
+      <div class="flex-shrink-0 px-4 pb-2">
+        <div id="removedArea" class="p-2 flex gap-2 justify-center items-center min-h-16 relative">
+          <!-- 移出的卡片将通过JS动态生成，支持叠加显示 -->
+        </div>
+      </div>
+
+      <!-- 底部槽位 - 木质栅栏样式 -->
+      <div class="flex-shrink-0 px-4 pb-4">
+        <div id="slotArea" class="rounded-2xl p-4 flex gap-3 justify-center items-center flex-wrap min-h-32" style="background: #b87f4a; border: 4px solid #8b5a2b; box-shadow: inset 0 2px 8px rgba(0,0,0,0.3);">
+          <!-- 槽位卡片将通过JS动态生成 -->
+        </div>
+      </div>
+
+      <!-- 道具按钮 - 底部3个蓝色按钮 -->
+      <div class="flex gap-4 px-8 pb-6 justify-center flex-shrink-0">
+        <button onclick="usePowerUp('remove')" id="removeBtn" class="relative bg-blue-400 hover:bg-blue-500 text-white px-6 py-3 rounded-xl font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg flex flex-col items-center gap-1" style="min-width: 100px;">
+          <div class="text-3xl">🎁</div>
+          <div class="text-sm">移出</div>
+          <div id="removeCount" class="absolute -top-2 -right-2 w-6 h-6 bg-red-500 rounded-full text-white text-sm flex items-center justify-center font-bold">2</div>
+        </button>
+        <button onclick="usePowerUp('undo')" id="undoBtn" class="relative bg-blue-400 hover:bg-blue-500 text-white px-6 py-3 rounded-xl font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg flex flex-col items-center gap-1" style="min-width: 100px;">
+          <div class="text-3xl">↩️</div>
+          <div class="text-sm">撤回</div>
+          <div id="undoCount" class="absolute -top-2 -right-2 w-6 h-6 bg-red-500 rounded-full text-white text-sm flex items-center justify-center font-bold">3</div>
+        </button>
+        <button onclick="usePowerUp('shuffle')" id="shuffleBtn" class="relative bg-blue-400 hover:bg-blue-500 text-white px-6 py-3 rounded-xl font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg flex flex-col items-center gap-1" style="min-width: 100px;">
+          <div class="text-3xl">🔄</div>
+          <div class="text-sm">洗牌</div>
+          <div id="shuffleCount" class="absolute -top-2 -right-2 w-6 h-6 bg-red-500 rounded-full text-white text-sm flex items-center justify-center font-bold">2</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- 过渡界面 -->
+    <div id="transitionScreen" class="hidden">
+      <div class="text-white text-4xl mb-8 font-bold" style="text-shadow: 0 4px 12px rgba(0,0,0,0.5);">准备进入第二关</div>
+      <div id="countdownNumber" class="countdown-number"></div>
+    </div>
+
+    <!-- 胜利界面 -->
+    <div id="winScreen" class="hidden glass h-full flex flex-col items-center justify-center p-8">
+      <div class="float mb-8 text-center">
+        <div class="text-9xl mb-6">🎉</div>
+        <h2 class="text-6xl font-bold text-green-600 mb-3">恭喜过关！</h2>
+        <p class="text-gray-600 text-2xl">你真是太厉害了！</p>
+      </div>
+
+      <div class="space-y-6 w-full max-w-2xl">
+        <button onclick="nextLevel()" id="nextLevelBtn" class="pulse w-full bg-gradient-to-r from-green-500 to-emerald-500 text-white px-12 py-6 rounded-full text-3xl font-bold hover:from-green-600 hover:to-emerald-600 shadow-lg hover:shadow-xl transition-all">
+          下一关 →
+        </button>
+        <button onclick="restartLevel()" class="w-full bg-blue-500 hover:bg-blue-600 text-white px-12 py-6 rounded-full text-3xl font-bold shadow-lg hover:shadow-xl transition-all">
+          重玩本关
+        </button>
+        <button onclick="backToStart()" class="w-full bg-gray-500 hover:bg-gray-600 text-white px-12 py-6 rounded-full text-3xl font-bold shadow-lg hover:shadow-xl transition-all">
+          返回主页
+        </button>
+      </div>
+    </div>
+
+    <!-- 失败界面 -->
+    <div id="loseScreen" class="hidden glass h-full flex flex-col items-center justify-center p-8">
+      <div class="float mb-8 text-center">
+        <div class="text-9xl mb-6">😢</div>
+        <h2 class="text-6xl font-bold text-red-600 mb-3">失败了</h2>
+        <p class="text-gray-600 text-2xl">再试一次吧！</p>
+      </div>
+
+      <div class="space-y-6 w-full max-w-2xl">
+        <button onclick="restartLevel()" class="pulse w-full bg-gradient-to-r from-blue-500 to-indigo-500 text-white px-12 py-6 rounded-full text-3xl font-bold hover:from-blue-600 hover:to-indigo-600 shadow-lg hover:shadow-xl transition-all">
+          重新挑战
+        </button>
+        <button onclick="backToStart()" class="w-full bg-gray-500 hover:bg-gray-600 text-white px-12 py-6 rounded-full text-3xl font-bold shadow-lg hover:shadow-xl transition-all">
+          返回主页
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // 游戏状态
+    const CARD_TYPES = ['🐑', '🐱', '🐶', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐭', '🐰', '🐸', '🐔', '🐵', '🦊'];
+    let currentLevel = 1;
+    let cards = [];
+    let slots = [];
+    let removedCards = []; // 移出的卡牌数组，支持多次移出叠加
+    let history = [];
+    let gameStarted = false; // 标记游戏是否已开始
+    let powerUps = {
+      undo: 3,
+      shuffle: 2,
+      remove: 2
+    };
+
+    // 卡片数据结构
+    class Card {
+      constructor(type, id, layer) {
+        this.type = type;
+        this.id = id;
+        this.layer = layer;
+        this.blockedBy = [];
+        this.x = 0;
+        this.y = 0;
+      }
+
+      isClickable() {
+        return this.blockedBy.length === 0;
+      }
+    }
+
+    // 生成关卡卡片
+    function generateLevel(level) {
+      cards = [];
+
+      if (level === 1) {
+        // 第一关：18张卡片，6种类型，每种3张，两层3×3（确保可通关）
+        const cardTypes = [
+          CARD_TYPES[0], CARD_TYPES[0], CARD_TYPES[0],
+          CARD_TYPES[1], CARD_TYPES[1], CARD_TYPES[1],
+          CARD_TYPES[2], CARD_TYPES[2], CARD_TYPES[2],
+          CARD_TYPES[3], CARD_TYPES[3], CARD_TYPES[3],
+          CARD_TYPES[4], CARD_TYPES[4], CARD_TYPES[4],
+          CARD_TYPES[5], CARD_TYPES[5], CARD_TYPES[5]
+        ];
+
+        createSimpleLayout(cardTypes);
+      } else {
+        // 第二关：198张卡片，15种类型（符合策划案：超级困难关）
+        // 确保可以消除，但通过类型数量和层数增加难度
+        const layers = 6 + Math.floor(Math.random() * 3); // 6-8层随机
+        const cardTypes = [];
+
+        // 生成198张卡片
+        // 基础：每种类型9张 = 135张
+        // 第一批新增：随机10种类型额外3张 = 30张
+        // 第二批新增：随机11种类型额外3张 = 33张
+        // 总计：135 + 30 + 33 = 198张卡片
+
+        // 基础卡牌：15种类型，每种9张
+        for (let i = 0; i < 15; i++) {
+          for (let j = 0; j < 9; j++) {
+            cardTypes.push(CARD_TYPES[i % CARD_TYPES.length]);
+          }
+        }
+
+        // 第一批新增30张卡片（10套，每套3张），从15种类型中随机选择10种
+        const randomTypes1 = [...CARD_TYPES].sort(() => Math.random() - 0.5).slice(0, 10);
+        for (let i = 0; i < 10; i++) {
+          for (let j = 0; j < 3; j++) {
+            cardTypes.push(randomTypes1[i]);
+          }
+        }
+
+        // 第二批新增33张卡片（11套，每套3张），从15种类型中随机选择11种
+        const randomTypes2 = [...CARD_TYPES].sort(() => Math.random() - 0.5).slice(0, 11);
+        for (let i = 0; i < 11; i++) {
+          for (let j = 0; j < 3; j++) {
+            cardTypes.push(randomTypes2[i]);
+          }
+        }
+        // 总计：135张（基础）+ 30张（第一批新增）+ 33张（第二批新增）= 198张卡片
+
+        shuffle(cardTypes);
+        createHardLayout(cardTypes, layers);
+      }
+
+      updateCardCount();
+    }
+
+    // 简单布局（第一关）- 18张卡片，两层3x3网格
+    // 设计原则：底层9张 + 顶层9张，部分遮挡，简单易通关
+    function createSimpleLayout(types) {
+      // 随机打乱卡片类型，确保每次进入顺序不同
+      shuffle(types);
+
+      // 卡片区域尺寸（1000x1000，适配1080px宽屏幕）
+      const areaWidth = 1000;
+      const areaHeight = 1000;
+
+      // 3x3网格布局，卡牌尺寸120px（1000/8≈125，留一些间距用120）
+      const gridSize = 3;
+      const cardWidth = 120;
+      const cardHeight = 120;
+      const spacing = 60; // 卡牌间距
+
+      // 计算网格尺寸
+      const totalWidth = gridSize * cardWidth + (gridSize - 1) * spacing;
+      const totalHeight = gridSize * cardHeight + (gridSize - 1) * spacing;
+      const startX = (areaWidth - totalWidth) / 2;
+      const startY = (areaHeight - totalHeight) / 2;
+
+      // 底层位置（layer 0）
+      const layer0Positions = [];
+      for (let row = 0; row < gridSize; row++) {
+        for (let col = 0; col < gridSize; col++) {
+          layer0Positions.push({
+            x: startX + col * (cardWidth + spacing),
+            y: startY + row * (cardHeight + spacing)
+          });
+        }
+      }
+
+      // 顶层位置（layer 1）- 向右下偏移，制造遮挡效果
+      const offsetX = 30;
+      const offsetY = 30;
+      const layer1Positions = [];
+      for (let row = 0; row < gridSize; row++) {
+        for (let col = 0; col < gridSize; col++) {
+          layer1Positions.push({
+            x: startX + col * (cardWidth + spacing) + offsetX,
+            y: startY + row * (cardHeight + spacing) + offsetY
+          });
+        }
+      }
+
+      // 前9张卡片放在底层
+      for (let i = 0; i < 9; i++) {
+        const card = new Card(types[i], i, 0);
+        card.x = layer0Positions[i].x;
+        card.y = layer0Positions[i].y;
+        cards.push(card);
+      }
+
+      // 后9张卡片放在顶层（ID从9-17，避免与底层重复）
+      for (let i = 9; i < 18; i++) {
+        const card = new Card(types[i], i, 1);
+        card.x = layer1Positions[i - 9].x;
+        card.y = layer1Positions[i - 9].y;
+        cards.push(card);
+      }
+
+      // 设置遮挡关系
+      const cardSize = 120;
+      cards.forEach(card => {
+        card.blockedBy = [];
+        cards.forEach(otherCard => {
+          // 只有更高层级的卡片才能遮挡当前卡片
+          if (otherCard.layer > card.layer) {
+            const dx = Math.abs(otherCard.x - card.x);
+            const dy = Math.abs(otherCard.y - card.y);
+            // 中心重叠超过40%才算遮挡
+            if (dx < cardSize * 0.6 && dy < cardSize * 0.6) {
+              card.blockedBy.push(otherCard.id);
+            }
+          }
+        });
+      });
+    }
+
+    // 困难布局（第二关）- 132张卡片，15种类型×44组，多层随机
+    // 设计原则：中间主堆（三种形状随机）+左下右下对称区域，卡组和位置都随机化
+    function createHardLayout(types, layers) {
+      // 卡片区域尺寸（1000x1000，适配1080px宽屏幕）
+      const areaWidth = 1000;
+      const areaHeight = 1000;
+      const cardSize = 120;
+
+      // 随机决定左下和右下区域的卡牌数量（15-20张，左右相等）
+      const sideCardsCount = 15 + Math.floor(Math.random() * 6); // 15-20张随机
+      const totalSideCards = sideCardsCount * 2; // 左右各15-20张
+      const mainCardsCount = types.length - totalSideCards; // 剩余的放中间主堆
+
+      // 打乱卡牌类型数组
+      shuffle(types);
+
+      // 分配卡牌到三个区域
+      const mainCards = types.slice(0, mainCardsCount);
+      const leftCards = types.slice(mainCardsCount, mainCardsCount + sideCardsCount);
+      const rightCards = types.slice(mainCardsCount + sideCardsCount);
+
+      // 定义三个布局区域（参考原版游戏布局）
+      // 游戏区域总尺寸：1000x1000
+      // 布局策略：中间主堆与底部左右区域对齐，中间主堆最上层严丝合缝铺满
+      const regions = {
+        // 中间主堆区域（宽度再扩大30%，几乎占满整个宽度）
+        main: {
+          startX: 50,       // 左边界50px
+          startY: 50,       // 顶部留空50px
+          width: 900,       // 宽度900px（840*1.3≈1092，但限制在900以内）
+          height: 580       // 高度580px（增加高度，给底部区域留170px）
+        },
+        // 左下独立区域（底部左侧，水平扑克式叠放）
+        bottomLeft: {
+          startX: 80,       // 左边界80px
+          startY: 750,      // 顶部750px
+          width: 400,       // 宽度400px
+          height: 150       // 高度150px
+        },
+        // 右下独立区域（底部右侧，水平扑克式叠放，左右间距缩小20%）
+        bottomRight: {
+          startX: 512,      // 左边界512px
+          startY: 750,      // 顶部750px
+          width: 408,       // 宽度408px
+          height: 150       // 高度150px
+        }
+      };
+
+      // 为主堆卡牌分配层级（关键牌深埋策略 + 最上层增加卡牌数量）
+      const typeGroups = {};
+      mainCards.forEach((type, i) => {
+        if (!typeGroups[type]) typeGroups[type] = [];
+        typeGroups[type].push(i);
+      });
+
+      const layerAssignments = new Array(mainCards.length);
+
+      // 预留最上层的位置（增加卡牌数量铺满整个区域）
+      // 中间区域：900px宽 × 580px高，卡牌间距85px
+      // 9列 × 7行 = 63张卡牌可完全铺满
+      const topLayerCount = 63; // 至少63张卡牌在最上层，确保完全铺满
+      let topLayerAssigned = 0;
+
+      Object.values(typeGroups).forEach(group => {
+        if (group.length >= 3) {
+          // 每种类型的第1张优先放到顶层
+          if (topLayerAssigned < topLayerCount) {
+            layerAssignments[group[0]] = layers - 1; // 第1张在顶层
+            topLayerAssigned++;
+          } else {
+            layerAssignments[group[0]] = Math.floor(layers / 2); // 中层
+          }
+
+          layerAssignments[group[1]] = Math.floor(layers / 2); // 第2张在中层
+          layerAssignments[group[2]] = 0; // 第3张在底层
+
+          // 更多的同类型卡牌：优先填充顶层，直到达到63张
+          for (let i = 3; i < group.length; i++) {
+            if (topLayerAssigned < topLayerCount) {
+              layerAssignments[group[i]] = layers - 1; // 优先顶层
+              topLayerAssigned++;
+            } else {
+              layerAssignments[group[i]] = Math.floor(Math.random() * layers);
+            }
+          }
+        } else {
+          // 少于3张的类型：优先放顶层
+          group.forEach(idx => {
+            if (topLayerAssigned < topLayerCount) {
+              layerAssignments[idx] = layers - 1;
+              topLayerAssigned++;
+            } else {
+              layerAssignments[idx] = Math.floor(Math.random() * layers);
+            }
+          });
+        }
+      });
+
+      // 随机选择中间主堆的形状类型（1:倒金字塔, 2:正金字塔, 3:回形）
+      const shapeType = Math.floor(Math.random() * 3) + 1;
+
+      // 生成主堆区域位置（根据形状类型）
+      const mainPositions = generateMainAreaPositions(mainCards.length, layerAssignments, regions.main, layers, shapeType, cardSize);
+
+      // 创建主堆卡牌
+      mainCards.forEach((type, i) => {
+        const pos = mainPositions[i];
+        const card = new Card(type, i, pos.layer);
+        card.x = pos.x;
+        card.y = pos.y;
+        cards.push(card);
+      });
+
+      // 生成左下区域位置（扑克式水平叠放，后放的压在前面的上面）
+      // 视觉效果：从左到右依次叠放，最右边的卡在最上面（最后放的）
+      const leftPositions = [];
+      const baseY = regions.bottomLeft.startY + 20; // 固定Y坐标
+      const baseX = regions.bottomLeft.startX + 30; // 起始X坐标
+      const cardOffset = 13; // 扑克式小偏移（从16px再缩小20%到13px）
+
+      for (let i = 0; i < sideCardsCount; i++) {
+        const layer = i; // 层级递增，后放的卡层级更高
+
+        const x = baseX + i * cardOffset; // X轴递增，小偏移
+        const y = baseY; // Y轴固定
+
+        leftPositions.push({ x, y, layer });
+      }
+
+      // 创建左下卡牌
+      leftCards.forEach((type, i) => {
+        const pos = leftPositions[i];
+        const card = new Card(type, mainCards.length + i, pos.layer);
+        card.x = pos.x;
+        card.y = pos.y;
+        cards.push(card);
+      });
+
+      // 生成右下区域位置（与左下扑克式镜像）
+      // 视觉效果：从右到左依次叠放，最左边的卡在最上面（最后放的）
+      const rightPositions = [];
+      const rightBaseX = regions.bottomRight.startX + regions.bottomRight.width - 30 - cardSize; // 右侧起始位置
+
+      for (let i = 0; i < sideCardsCount; i++) {
+        const layer = i; // 层级递增，后放的卡层级更高
+
+        const x = rightBaseX - i * cardOffset; // X轴递减（镜像），小偏移
+        const y = baseY; // Y轴固定（与左下相同）
+
+        rightPositions.push({ x, y, layer });
+      }
+
+      // 创建右下卡牌
+      rightCards.forEach((type, i) => {
+        const pos = rightPositions[i];
+        const card = new Card(type, mainCards.length + leftCards.length + i, pos.layer);
+        card.x = pos.x;
+        card.y = pos.y;
+        cards.push(card);
+      });
+
+      // 设置遮挡关系
+      cards.forEach(card => {
+        card.blockedBy = [];
+        cards.forEach(otherCard => {
+          if (card.id === otherCard.id) return;
+
+          const dx = Math.abs(otherCard.x - card.x);
+          const dy = Math.abs(otherCard.y - card.y);
+
+          // 判断两张卡牌是否在同一区域（左下或右下）
+          const cardInBottomLeft = card.x >= regions.bottomLeft.startX && card.x < regions.bottomLeft.startX + regions.bottomLeft.width && card.y >= regions.bottomLeft.startY;
+          const otherCardInBottomLeft = otherCard.x >= regions.bottomLeft.startX && otherCard.x < regions.bottomLeft.startX + regions.bottomLeft.width && otherCard.y >= regions.bottomLeft.startY;
+          const cardInBottomRight = card.x >= regions.bottomRight.startX && card.x < regions.bottomRight.startX + regions.bottomRight.width && card.y >= regions.bottomRight.startY;
+          const otherCardInBottomRight = otherCard.x >= regions.bottomRight.startX && otherCard.x < regions.bottomRight.startX + regions.bottomRight.width && otherCard.y >= regions.bottomRight.startY;
+
+          // 左下区域的遮挡逻辑：使用层级遮挡，层级高的卡遮挡层级低的卡
+          // 由于从左到右叠放，层级递增，所以最右边（层级最高）的卡可以点击
+          if (cardInBottomLeft && otherCardInBottomLeft && dy < cardSize * 0.8) {
+            if (otherCard.layer > card.layer && dx < cardSize * 0.9) {
+              card.blockedBy.push(otherCard.id);
+            }
+          }
+          // 右下区域的遮挡逻辑：使用层级遮挡，层级高的卡遮挡层级低的卡
+          // 由于从右到左叠放，层级递增，所以最左边（层级最高）的卡可以点击
+          else if (cardInBottomRight && otherCardInBottomRight && dy < cardSize * 0.8) {
+            if (otherCard.layer > card.layer && dx < cardSize * 0.9) {
+              card.blockedBy.push(otherCard.id);
+            }
+          }
+          // 中间主堆区域的遮挡逻辑：层级遮挡，放宽遮挡判断条件
+          // 只有当上层卡牌明显覆盖下层卡牌时才算遮挡，确保顶层至少10张卡可点击
+          else if (!cardInBottomLeft && !cardInBottomRight && !otherCardInBottomLeft && !otherCardInBottomRight) {
+            if (otherCard.layer > card.layer && dx < cardSize * 0.5 && dy < cardSize * 0.5) {
+              card.blockedBy.push(otherCard.id);
+            }
+          }
+        });
+      });
+    }
+
+    // 生成中间主堆区域的卡牌位置（三种形状）
+    // 最上层严丝合缝完全覆盖整个区域，隐藏底层结构，增加趣味性
+    function generateMainAreaPositions(count, layerAssignments, region, maxLayers, shapeType, cardSize) {
+      const positions = [];
+      const centerX = region.startX + region.width / 2;
+      const centerY = region.startY + region.height / 2;
+      const spacing = 100; // 调整间距适应900px宽度（900px/9=100px）
+
+      if (shapeType === 1) {
+        // 倒金字塔形状：底层少，顶层多，顶层严丝合缝铺满
+        const layerCardCounts = [];
+        for (let layer = 0; layer < maxLayers; layer++) {
+          layerCardCounts[layer] = [];
+        }
+
+        for (let i = 0; i < count; i++) {
+          const layer = layerAssignments[i];
+          layerCardCounts[layer].push(i);
+        }
+
+        for (let layer = 0; layer < maxLayers; layer++) {
+          const cardsInLayer = layerCardCounts[layer];
+
+          if (layer === maxLayers - 1) {
+            // 顶层：严丝合缝铺满，精确计算位置，无随机偏移
+            const cols = 9; // 固定9列
+            const rows = Math.ceil(cardsInLayer.length / cols); // 计算需要的行数
+            const tileSize = 85; // 使用85px间距，几乎完全贴合（120px卡牌 * 70%底板 = 84px）
+
+            cardsInLayer.forEach((cardIdx, idx) => {
+              const row = Math.floor(idx / cols);
+              const col = idx % cols;
+
+              // 精确计算，使用更小的间距几乎完全贴合
+              const x = region.startX + col * tileSize;
+              const y = region.startY + row * tileSize;
+
+              positions[cardIdx] = { x, y, layer };
+            });
+          } else {
+            // 其他层：底层窄，逐渐变宽
+            const cols = Math.min(2 + Math.floor(layer * 1.0), 9);
+
+            cardsInLayer.forEach((cardIdx, idx) => {
+              const row = Math.floor(idx / cols);
+              const col = idx % cols;
+
+              const gridWidth = cols * spacing;
+              const startX = centerX - gridWidth / 2;
+              const startY = centerY - 200 + layer * 40;
+
+              const x = startX + col * spacing + (Math.random() - 0.5) * 15 + layer * 5;
+              const y = startY + row * spacing + (Math.random() - 0.5) * 15 + layer * 5;
+
+              positions[cardIdx] = {
+                x: Math.max(region.startX, Math.min(region.startX + region.width - cardSize, x)),
+                y: Math.max(region.startY, Math.min(region.startY + region.height - cardSize, y)),
+                layer: layer
+              };
+            });
+          }
+        }
+      } else if (shapeType === 2) {
+        // 正金字塔形状：底层多，顶层少，最上层严丝合缝铺满
+        const layerCardCounts = [];
+        for (let layer = 0; layer < maxLayers; layer++) {
+          layerCardCounts[layer] = [];
+        }
+
+        for (let i = 0; i < count; i++) {
+          const layer = layerAssignments[i];
+          layerCardCounts[layer].push(i);
+        }
+
+        for (let layer = 0; layer < maxLayers; layer++) {
+          const cardsInLayer = layerCardCounts[layer];
+
+          if (layer === maxLayers - 1 || layer === 0) {
+            // 顶层和底层：严丝合缝铺满
+            const cols = 9;
+            const rows = Math.ceil(cardsInLayer.length / cols);
+            const tileSize = 85; // 使用85px间距，几乎完全贴合（120px卡牌 * 70%底板 = 84px）
+
+            cardsInLayer.forEach((cardIdx, idx) => {
+              const row = Math.floor(idx / cols);
+              const col = idx % cols;
+
+              // 精确计算，使用更小的间距几乎完全贴合
+              const x = region.startX + col * tileSize;
+              const y = layer === maxLayers - 1
+                ? region.startY + row * tileSize
+                : region.startY + region.height - (rows - row) * tileSize;
+
+              positions[cardIdx] = { x, y, layer };
+            });
+          } else {
+            // 中间层：逐渐变窄
+            const cols = Math.max(9 - Math.floor(layer * 0.8), 2);
+
+            cardsInLayer.forEach((cardIdx, idx) => {
+              const row = Math.floor(idx / cols);
+              const col = idx % cols;
+
+              const gridWidth = cols * spacing;
+              const startX = centerX - gridWidth / 2;
+              const startY = centerY - 200 + layer * 40;
+
+              const x = startX + col * spacing + (Math.random() - 0.5) * 15 + layer * 5;
+              const y = startY + row * spacing + (Math.random() - 0.5) * 15 + layer * 5;
+
+              positions[cardIdx] = {
+                x: Math.max(region.startX, Math.min(region.startX + region.width - cardSize, x)),
+                y: Math.max(region.startY, Math.min(region.startY + region.height - cardSize, y)),
+                layer: layer
+              };
+            });
+          }
+        }
+      } else {
+        // 回形（口字形）：边缘多，中间空，最上层严丝合缝铺满
+        const layerCardCounts = [];
+        for (let layer = 0; layer < maxLayers; layer++) {
+          layerCardCounts[layer] = [];
+        }
+
+        for (let i = 0; i < count; i++) {
+          const layer = layerAssignments[i];
+          layerCardCounts[layer].push(i);
+        }
+
+        for (let layer = 0; layer < maxLayers; layer++) {
+          const cardsInLayer = layerCardCounts[layer];
+
+          if (layer === maxLayers - 1) {
+            // 顶层：严丝合缝铺满整个区域
+            const cols = 9;
+            const rows = Math.ceil(cardsInLayer.length / cols);
+            const tileSize = 85; // 使用85px间距，几乎完全贴合（120px卡牌 * 70%底板 = 84px）
+
+            cardsInLayer.forEach((cardIdx, idx) => {
+              const row = Math.floor(idx / cols);
+              const col = idx % cols;
+
+              // 精确计算，使用更小的间距几乎完全贴合
+              const x = region.startX + col * tileSize;
+              const y = region.startY + row * tileSize;
+
+              positions[cardIdx] = { x, y, layer };
+            });
+          } else {
+            // 其他层：口字形
+            const cols = 9;
+            const rows = 6;
+
+            const ringPositions = [];
+            for (let row = 0; row < rows; row++) {
+              for (let col = 0; col < cols; col++) {
+                if (row === 0 || row === rows - 1 || col === 0 || col === cols - 1) {
+                  ringPositions.push({ row, col });
+                }
+              }
+            }
+
+            cardsInLayer.forEach((cardIdx, idx) => {
+              const pos = ringPositions[idx % ringPositions.length];
+              const row = pos.row;
+              const col = pos.col;
+
+              const gridWidth = cols * spacing;
+              const gridHeight = rows * spacing;
+              const startX = centerX - gridWidth / 2;
+              const startY = centerY - gridHeight / 2;
+
+              const x = startX + col * spacing + (Math.random() - 0.5) * 15 + layer * 5;
+              const y = startY + row * spacing + (Math.random() - 0.5) * 15 + layer * 5;
+
+              positions[cardIdx] = {
+                x: Math.max(region.startX, Math.min(region.startX + region.width - cardSize, x)),
+                y: Math.max(region.startY, Math.min(region.startY + region.height - cardSize, y)),
+                layer: layer
+              };
+            });
+          }
+        }
+      }
+
+      return positions;
+    }
+
+    // 渲染卡片
+    function renderCards() {
+      const cardArea = document.getElementById('cardArea');
+      if (!cardArea) {
+        console.error('cardArea element not found!');
+        return;
+      }
+
+      console.log('cardArea found, clearing...');
+      console.log('cardArea dimensions:', cardArea.offsetWidth, 'x', cardArea.offsetHeight);
+
+      // 记录之前可点击的卡牌ID
+      const previousClickableIds = new Set();
+      cardArea.querySelectorAll('.card:not(.disabled)').forEach(card => {
+        previousClickableIds.add(card.dataset.id);
+      });
+
+      cardArea.innerHTML = '';
+
+      console.log('Rendering cards:', cards.length);
+
+      // 按层级排序（底层先渲染）
+      const sortedCards = [...cards].sort((a, b) => a.layer - b.layer);
+
+      // 为每种类型分配对应的拼图背景（1-15）和角色图标
+      const typeToBackground = {};
+      const typeToIcon = {};
+      const iconFiles = ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '009', '0010', '0011', '0012', '0013', '0014', '0016'];
+
+      CARD_TYPES.forEach((type, index) => {
+        typeToBackground[type] = (index % 15) + 1;
+        typeToIcon[type] = iconFiles[index % iconFiles.length];
+      });
+
+      sortedCards.forEach(card => {
+        console.log(`Rendering card ${card.id} type:${card.type} at (${card.x}, ${card.y})`);
+
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.style.width = '120px';
+        div.style.height = '120px';
+        div.style.position = 'absolute';
+        div.style.left = card.x + 'px';
+        div.style.top = card.y + 'px';
+        div.style.zIndex = card.layer * 10;
+        div.style.display = 'flex';
+        div.style.alignItems = 'center';
+        div.style.justifyContent = 'center';
+
+        // 使用统一底板作为背景（缩小10%，从80%降到70%）
+        const bgIndex = typeToBackground[card.type];
+        div.style.backgroundImage = `url('./assets/card_${bgIndex}.png')`;
+        div.style.backgroundSize = '70% 70%';
+        div.style.backgroundRepeat = 'no-repeat';
+        div.style.backgroundPosition = 'center';
+        div.style.backgroundColor = 'transparent';
+
+        // 创建道具图标img元素
+        const iconImg = document.createElement('img');
+        const iconFile = typeToIcon[card.type];
+        iconImg.src = `./assets/icon_${iconFile}.png`;
+        iconImg.style.width = '70px'; // 从80px缩小到70px
+        iconImg.style.height = '70px';
+        iconImg.style.objectFit = 'contain';
+        iconImg.style.pointerEvents = 'none';
+        iconImg.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.2))';
+        iconImg.style.position = 'relative';
+        iconImg.style.zIndex = '1';
+
+        div.appendChild(iconImg);
+        div.dataset.id = card.id;
+
+        // 如果卡牌可点击，添加光效动画
+        if (!card.isClickable()) {
+          div.classList.add('disabled');
+        } else {
+          div.onclick = () => clickCard(card.id);
+
+          // 只给新变成可点击的卡牌添加光效动画
+          const isNewClickable = !previousClickableIds.has(card.id.toString());
+          if (isNewClickable) {
+            const lightEffect = document.createElement('div');
+            lightEffect.className = 'light-effect';
+            div.appendChild(lightEffect);
+          }
+        }
+
+        cardArea.appendChild(div);
+      });
+
+      console.log('Cards rendered in DOM:', cardArea.children.length);
+      console.log('First 3 cards in DOM:', Array.from(cardArea.children).slice(0, 3).map(el => ({
+        left: el.style.left,
+        top: el.style.top,
+        visible: el.offsetWidth > 0
+      })));
+    }
+
+    // 点击卡片
+    function clickCard(cardId) {
+      const card = cards.find(c => c.id === cardId);
+      if (!card || !card.isClickable()) return;
+
+      // 检查槽位是否已满
+      if (slots.length >= 7) {
+        showSlotWarning();
+        return;
+      }
+
+      // 保存历史记录
+      history.push({
+        cards: JSON.parse(JSON.stringify(cards.map(c => ({...c})))),
+        slots: [...slots]
+      });
+
+      // 添加到槽位
+      slots.push(card.type);
+
+      // 从卡片区移除
+      cards = cards.filter(c => c.id !== cardId);
+
+      // 更新其他卡片的遮挡关系
+      cards.forEach(c => {
+        c.blockedBy = c.blockedBy.filter(id => id !== cardId);
+      });
+
+      // 检查消除
+      checkElimination();
+
+      // 渲染
+      renderCards();
+      renderSlots();
+      updateCardCount();
+
+      // 检查游戏状态
+      checkGameState();
+    }
+
+    // 检查消除
+    function checkElimination() {
+      const typeCount = {};
+      slots.forEach(type => {
+        typeCount[type] = (typeCount[type] || 0) + 1;
+      });
+
+      // 找到数量为3的类型
+      for (let type in typeCount) {
+        if (typeCount[type] === 3) {
+          console.log('找到3张匹配的卡牌，类型:', type);
+          console.log('当前slots数组:', slots);
+
+          // 先记录要消除的卡牌索引
+          const matchIndices = [];
+          slots.forEach((slotType, index) => {
+            if (slotType === type && matchIndices.length < 3) {
+              matchIndices.push(index);
+            }
+          });
+
+          console.log('匹配的索引:', matchIndices);
+
+          // 在对应的DOM卡牌上添加光效
+          const slotArea = document.getElementById('slotArea');
+          const slotCards = slotArea.querySelectorAll('.slot-card');
+
+          matchIndices.forEach(index => {
+            const card = slotCards[index];
+            if (card) {
+              console.log('在卡牌上添加光效，索引:', index);
+
+              // 确保卡牌容器是相对定位
+              card.style.position = 'relative';
+              card.style.overflow = 'visible';
+
+              // 在每张消除的卡牌上添加光效动画
+              const lightEffect = document.createElement('div');
+              lightEffect.className = 'light-effect';
+              lightEffect.style.backgroundColor = 'rgba(255, 0, 0, 0.3)'; // 临时添加红色半透明背景用于调试
+              card.appendChild(lightEffect);
+
+              console.log('光效元素已添加到索引', index);
+            }
+          });
+
+          // 等待序列帧光效播放完成后，移除卡牌
+          setTimeout(() => {
+            console.log('0.4秒后准备移除卡牌');
+            let removed = 0;
+            slots = slots.filter(slotType => {
+              if (slotType === type && removed < 3) {
+                removed++;
+                return false;
+              }
+              return true;
+            });
+            renderSlots();
+
+            // 消除后检查游戏状态（重要！）
+            checkGameState();
+          }, 400); // 0.4秒停留时间
+
+          break;
+        }
+      }
+    }
+
+    // 渲染槽位
+    function renderSlots() {
+      const slotArea = document.getElementById('slotArea');
+      slotArea.innerHTML = '';
+
+      // 为每种类型分配对应的拼图背景（1-15）和角色图标
+      const typeToBackground = {};
+      const typeToIcon = {};
+      const iconFiles = ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '009', '0010', '0011', '0012', '0013', '0014', '0016'];
+
+      CARD_TYPES.forEach((type, index) => {
+        typeToBackground[type] = (index % 15) + 1;
+        typeToIcon[type] = iconFiles[index % iconFiles.length];
+      });
+
+      if (slots.length === 0) {
+        slotArea.innerHTML = '<div class="text-gray-400 text-2xl">点击卡片移到这里</div>';
+      } else {
+        slots.forEach((type, i) => {
+          const div = document.createElement('div');
+          div.className = 'slot-card flex items-center justify-center';
+          div.style.width = '110px';
+          div.style.height = '110px';
+          div.style.position = 'relative';
+
+          // 使用统一底板作为背景（缩小10%，从80%降到70%）
+          const bgIndex = typeToBackground[type];
+          div.style.backgroundImage = `url('./assets/card_${bgIndex}.png')`;
+          div.style.backgroundSize = '70% 70%';
+          div.style.backgroundRepeat = 'no-repeat';
+          div.style.backgroundPosition = 'center';
+          div.style.backgroundColor = 'transparent';
+
+          // 创建道具图标img元素
+          const iconImg = document.createElement('img');
+          const iconFile = typeToIcon[type];
+          iconImg.src = `./assets/icon_${iconFile}.png`;
+          iconImg.style.width = '65px'; // 从75px缩小到65px
+          iconImg.style.height = '65px';
+          iconImg.style.objectFit = 'contain';
+          iconImg.style.pointerEvents = 'none';
+          iconImg.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.2))';
+          iconImg.style.position = 'relative';
+          iconImg.style.zIndex = '1';
+
+          div.appendChild(iconImg);
+          slotArea.appendChild(div);
+        });
+      }
+
+      // 更新槽位计数
+      const slotCountEl = document.getElementById('slotCount');
+      if (slotCountEl) {
+        slotCountEl.textContent = slots.length;
+      }
+
+      // 槽位警告
+      const warning = document.getElementById('slotWarning');
+      if (warning) {
+        if (slots.length >= 5) {
+          warning.classList.remove('hidden');
+        } else {
+          warning.classList.add('hidden');
+        }
+      }
+    }
+
+    // 渲染移出卡牌区域
+    function renderRemovedCards() {
+      const removedArea = document.getElementById('removedArea');
+      removedArea.innerHTML = '';
+
+      // 为每种类型分配对应的拼图背景和角色图标
+      const typeToBackground = {};
+      const typeToIcon = {};
+      const iconFiles = ['0001', '0002', '0003', '0004', '0005', '0006', '0007', '0008', '009', '0010', '0011', '0012', '0013', '0014', '0016'];
+
+      CARD_TYPES.forEach((type, index) => {
+        typeToBackground[type] = (index % 15) + 1;
+        typeToIcon[type] = iconFiles[index % iconFiles.length];
+      });
+
+      if (removedCards.length === 0) {
+        // 空白时不显示任何内容
+        removedArea.innerHTML = '';
+      } else {
+        // 创建容器用于叠加显示
+        const container = document.createElement('div');
+        container.style.position = 'relative';
+        container.style.height = '100px';
+        container.style.minWidth = '350px';
+
+        // 渲染每一批移出的卡牌（支持叠加）
+        removedCards.forEach((batch, batchIndex) => {
+          const batchContainer = document.createElement('div');
+          batchContainer.style.position = 'absolute';
+          batchContainer.style.left = '0';
+          batchContainer.style.top = `${batchIndex * 10}px`; // 每批向下偏移10px，形成叠加效果
+          batchContainer.style.display = 'flex';
+          batchContainer.style.gap = '8px';
+          batchContainer.style.zIndex = `${batchIndex}`; // 后来的在上面
+
+          batch.cards.forEach((type) => {
+            const div = document.createElement('div');
+            div.className = 'removed-card flex items-center justify-center';
+            div.style.width = '100px';
+            div.style.height = '100px';
+            div.style.position = 'relative';
+            div.style.cursor = 'pointer';
+
+            // 使用统一底板作为背景
+            const bgIndex = typeToBackground[type];
+            div.style.backgroundImage = `url('./assets/card_${bgIndex}.png')`;
+            div.style.backgroundSize = '70% 70%';
+            div.style.backgroundRepeat = 'no-repeat';
+            div.style.backgroundPosition = 'center';
+            div.style.backgroundColor = 'transparent';
+
+            // 创建道具图标img元素
+            const iconImg = document.createElement('img');
+            const iconFile = typeToIcon[type];
+            iconImg.src = `./assets/icon_${iconFile}.png`;
+            iconImg.style.width = '60px';
+            iconImg.style.height = '60px';
+            iconImg.style.objectFit = 'contain';
+            iconImg.style.pointerEvents = 'none';
+            iconImg.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.2))';
+            iconImg.style.position = 'relative';
+            iconImg.style.zIndex = '1';
+
+            div.appendChild(iconImg);
+
+            // 点击移出区域的卡牌，可以重新放回槽位
+            div.onclick = () => {
+              // 将这张卡牌放回槽位
+              slots.push(type);
+              // 从当前批次中移除这张卡牌
+              batch.cards = batch.cards.filter((t, i) => t !== type || i !== batch.cards.indexOf(type));
+
+              // 如果批次为空，移除这个批次
+              if (batch.cards.length === 0) {
+                removedCards.splice(batchIndex, 1);
+              }
+
+              renderSlots();
+              renderRemovedCards();
+              checkSlotElimination(); // 检查是否可以消除
+            };
+
+            batchContainer.appendChild(div);
+          });
+
+          container.appendChild(batchContainer);
+        });
+
+        removedArea.appendChild(container);
+      }
+    }
+
+    // 槽位满警告
+    function showSlotWarning() {
+      const slotArea = document.getElementById('slotArea');
+      slotArea.classList.add('shake');
+      setTimeout(() => slotArea.classList.remove('shake'), 500);
+    }
+
+    // 检查游戏状态
+    function checkGameState() {
+      // 只有游戏已开始才检查胜负
+      if (!gameStarted) return;
+
+      console.log('Checking game state - cards:', cards.length, 'slots:', slots.length);
+
+      // 胜利：所有卡片清空
+      if (cards.length === 0 && slots.length === 0) {
+        console.log('WIN! All cards cleared');
+        gameStarted = false; // 重置标志
+        setTimeout(() => showWin(), 500);
+        return;
+      }
+
+      // 失败：槽位满且无法消除
+      if (slots.length === 7) {
+        const canEliminate = checkCanEliminate();
+        if (!canEliminate) {
+          console.log('LOSE! Slots full and cannot eliminate');
+          gameStarted = false; // 重置标志
+          setTimeout(() => showLose(), 500);
+        }
+      }
+    }
+
+    // 检查是否可以消除
+    function checkCanEliminate() {
+      const typeCount = {};
+      slots.forEach(type => {
+        typeCount[type] = (typeCount[type] || 0) + 1;
+      });
+
+      for (let type in typeCount) {
+        if (typeCount[type] >= 3) return true;
+      }
+      return false;
+    }
+
+    // 道具功能
+    function usePowerUp(type) {
+      if (powerUps[type] <= 0) {
+        alert('该道具使用次数已用完！');
+        return;
+      }
+
+      if (type === 'undo') {
+        // 撤回：如果没有历史记录，弹出提示
+        if (history.length === 0) {
+          alert('没有可以撤回的操作！');
+          return;
+        }
+        const lastState = history.pop();
+        cards = lastState.cards.map(c => Object.assign(new Card(c.type, c.id, c.layer), c));
+        slots = lastState.slots;
+        powerUps.undo--;
+      } else if (type === 'shuffle') {
+        // 洗牌：洗乱所有剩余卡牌的类型
+        const types = cards.map(c => c.type);
+        shuffle(types);
+        cards.forEach((c, i) => c.type = types[i]);
+        powerUps.shuffle--;
+      } else if (type === 'remove') {
+        // 移出功能：有多少张就移出多少张（不足3张也可以）
+        if (slots.length < 1) {
+          alert('槽位中没有卡牌可以移出！');
+          return;
+        }
+
+        // 取出槽位中的卡牌（最多3张，少于3张就全部取出）
+        const removeCount = Math.min(3, slots.length);
+        const removedBatch = slots.slice(0, removeCount);
+        slots = slots.slice(removeCount);
+
+        // 将移出的卡牌添加到移出区域（支持叠加）
+        removedCards.push({
+          cards: removedBatch,
+          layer: removedCards.length // 层级，用于叠加显示
+        });
+
+        powerUps.remove--;
+      }
+
+      renderCards();
+      renderSlots();
+      renderRemovedCards(); // 渲染移出区域
+      updatePowerUps();
+    }
+
+    // 更新道具显示
+    function updatePowerUps() {
+      const undoCountEl = document.getElementById('undoCount');
+      const shuffleCountEl = document.getElementById('shuffleCount');
+      const removeCountEl = document.getElementById('removeCount');
+
+      // 更新次数显示（只显示数字，不加括号）
+      if (undoCountEl) undoCountEl.textContent = powerUps.undo;
+      if (shuffleCountEl) shuffleCountEl.textContent = powerUps.shuffle;
+      if (removeCountEl) removeCountEl.textContent = powerUps.remove;
+
+      const undoBtn = document.getElementById('undoBtn');
+      const shuffleBtn = document.getElementById('shuffleBtn');
+      const removeBtn = document.getElementById('removeBtn');
+
+      // 按钮禁用逻辑：只检查剩余次数，让按钮从游戏开始就能点击
+      // 具体的使用条件在usePowerUp函数中通过alert提示处理
+      if (undoBtn) undoBtn.disabled = powerUps.undo === 0;
+      if (shuffleBtn) shuffleBtn.disabled = powerUps.shuffle === 0;
+      if (removeBtn) removeBtn.disabled = powerUps.remove === 0;
+    }
+
+    // 更新卡片计数
+    function updateCardCount() {
+      const cardCountEl = document.getElementById('cardCount');
+      if (cardCountEl) {
+        cardCountEl.textContent = cards.length;
+      }
+    }
+
+    // 显示界面
+    function showScreen(screenId) {
+      console.log('Switching to screen:', screenId);
+      ['startScreen', 'gameScreen', 'winScreen', 'loseScreen', 'transitionScreen'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.add('hidden');
+        } else {
+          console.error('Screen element not found:', id);
+        }
+      });
+      const targetScreen = document.getElementById(screenId);
+      if (targetScreen) {
+        targetScreen.classList.remove('hidden');
+        console.log('Screen visible:', screenId);
+      } else {
+        console.error('Target screen not found:', screenId);
+      }
+    }
+
+    // 开始关卡
+    function startLevel(level) {
+      currentLevel = level;
+      gameStarted = false; // 初始化时先关闭游戏状态检查
+
+      console.log('Starting level:', level);
+
+      // 先切换到游戏界面，确保DOM元素存在
+      showScreen('gameScreen');
+
+      // 等待DOM更新后再渲染
+      setTimeout(() => {
+        document.getElementById('levelDisplay').textContent = level;
+
+        // 重置游戏状态
+        slots = [];
+        removedCards = []; // 重置移出卡牌区域
+        history = [];
+        powerUps = { undo: 3, shuffle: 2, remove: 2 };
+
+        console.log('Generating level...');
+        generateLevel(level);
+        console.log('Level generated, cards:', cards.length);
+
+        console.log('Rendering cards...');
+        renderCards();
+        console.log('Rendering slots...');
+        renderSlots();
+        console.log('Rendering removed cards...');
+        renderRemovedCards();
+        console.log('Updating powerups...');
+        updatePowerUps();
+
+        // 所有初始化完成后，才开启游戏状态检查
+        gameStarted = true;
+        console.log('Game started');
+      }, 150);
+    }
+
+    // 重新开始
+    function restartLevel() {
+      startLevel(currentLevel);
+    }
+
+    // 下一关（手动点击按钮）
+    function nextLevel() {
+      if (currentLevel === 1) {
+        showTransition();
+      } else {
+        // 已经是第二关，不应该出现这个情况
+        showScreen('winScreen');
+        document.getElementById('nextLevelBtn').textContent = '🎉 已通关全部关卡！';
+        document.getElementById('nextLevelBtn').disabled = true;
+      }
+    }
+
+    // 返回开始界面
+    function backToStart() {
+      showScreen('startScreen');
+    }
+
+    // 显示胜利
+    function showWin() {
+      console.log('showWin called, currentLevel:', currentLevel);
+      if (currentLevel === 2) {
+        console.log('Level 2 completed, showing win screen');
+        showScreen('winScreen');
+        document.getElementById('nextLevelBtn').textContent = '🎉 已通关全部关卡！';
+        document.getElementById('nextLevelBtn').disabled = true;
+      } else {
+        // 第一关通关后，显示倒计时并自动进入第二关
+        console.log('Level 1 completed, showing transition');
+        showTransition();
+      }
+    }
+
+    // 显示过渡倒计时
+    function showTransition() {
+      showScreen('transitionScreen');
+      let countdown = 3;
+      const countdownEl = document.getElementById('countdownNumber');
+
+      countdownEl.textContent = countdown;
+
+      const timer = setInterval(() => {
+        countdown--;
+        if (countdown > 0) {
+          countdownEl.textContent = countdown;
+        } else {
+          clearInterval(timer);
+          countdownEl.textContent = 'GO!';
+          setTimeout(() => {
+            startLevel(2);
+          }, 500);
+        }
+      }, 1000);
+    }
+
+    // 显示失败
+    function showLose() {
+      showScreen('loseScreen');
+    }
+
+    // 数组随机打乱
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+    }
+
+    // 初始化 - 确保页面加载时显示开始界面
+    (function init() {
+      // 确保所有界面初始状态正确
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('winScreen').classList.add('hidden');
+      document.getElementById('loseScreen').classList.add('hidden');
+      document.getElementById('transitionScreen').classList.add('hidden');
+      document.getElementById('startScreen').classList.remove('hidden');
+
+      console.log('Game initialized, showing start screen');
+    })();
+  </script>
+
+<!-- Element Selector Loader (Auto-injected by Vite) -->
+<script>
+(function() {
+  console.log('[ElementSelectorLoader] Initializing...');
+  let scriptInjected = false;
+  window.addEventListener('message', function(event) {
+    if (!event.data || event.data.type !== 'inject-element-selector-script') return;
+    if (scriptInjected) { console.log('[ElementSelectorLoader] Script already injected, skipping'); return; }
+    console.log('[ElementSelectorLoader] Received script injection request');
+    const script = event.data.script;
+    if (!script) { console.error('[ElementSelectorLoader] No script content received'); return; }
+    try {
+      const scriptElement = document.createElement('script');
+      scriptElement.id = 'element-selector-injected';
+      scriptElement.textContent = script;
+      const target = document.head || document.body;
+      if (target) {
+        target.appendChild(scriptElement);
+        scriptInjected = true;
+        console.log('[ElementSelectorLoader] Script injected and executed successfully');
+        if (window.parent) window.parent.postMessage({ type: 'element-selector-script-injected', success: true }, "*");
+      } else {
+        console.error('[ElementSelectorLoader] No head or body element found');
+      }
+    } catch (error) {
+      console.error('[ElementSelectorLoader] Failed to inject script:', error);
+      if (window.parent) window.parent.postMessage({ type: 'element-selector-script-injected', success: false, error: error.message }, "*");
+    }
+  });
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'element-selector-loader-ready' }, "*");
+    console.log('[ElementSelectorLoader] Ready and waiting for injection request');
+  }
+})();
+</script>
+</body>
+</html>
